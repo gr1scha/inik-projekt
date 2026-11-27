@@ -86,11 +86,6 @@ void loop() {
     delay(200);
   }
 
-  //Zusatzaufgabe: Blinken ausschalten
-  if (digitalRead(PIN_ROT) == LOW && digitalRead(PIN_SCHW)) {
-    !ledState
-  }
-
 
   if (currentMillis - previousMillis >= interval) {
     previousMillis = currentMillis;

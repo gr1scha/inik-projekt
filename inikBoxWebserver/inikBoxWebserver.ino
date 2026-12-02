@@ -60,6 +60,10 @@ const unsigned long MESS_ABSTAND = 2000;   // alle 2 Sekunden messen
 // ---------- Eingabe ----------
 void messen() {
   temperatur = bmp.readTemperature();
+  sensors_event_t f, t;
+  aht.getEvent(&f, &t);
+  feuchte = f.relative_humidity;
+  druck = bmp.readPressure() * 0.01;
 
   // AUFGABE (Stelle 1 von 3): Luftfeuchte und Luftdruck messen
   // Die Luftfeuchte kommt vom AHT20 und wird anders abgeholt als die
@@ -69,6 +73,8 @@ void messen() {
   //   danach steht der Wert in f.relative_humidity
   // Den Luftdruck liefert bmp.readPressure() in Pascal.
   // Rechne ihn in Hektopascal um.
+
+  
 }
 
 // ---------- Ausgabe 1: Display ----------
@@ -77,7 +83,14 @@ void zeigeAufDisplay() {
   display.setFont(u8g2_font_6x10_tf);
   display.setCursor(0, 10);
   display.print(temperatur, 1);
-  display.print(" C");
+  display.print("°C");
+  display.setCursor(0, 21);
+  display.print(feuchte, 1);
+  display.print("% rF");
+  display.setCursor(0, 32);
+  display.print(druck, 1);
+  display.print(" hPa");
+
 
   // AUFGABE (Stelle 2 von 3): Luftfeuchte in Zeile 2 (y = 21) und Luftdruck in Zeile 3
   // (y = 32) anzeigen - nach demselben Muster wie die Temperatur.
@@ -102,6 +115,8 @@ void sendeSeite() {
   seite += "<title>IniK-Box</title></head><body>";
   seite += "<h1>Meine IniK-Box</h1>";
   seite += "<p>Temperatur: " + String(temperatur, 1) + " &deg;C</p>";
+  seite += "<p>Luftfeuchtigkeit: " + String(feuchte, 1) + " &deg;C</p>";
+  seite += "<p>Luftdruck: " + String(druck, 1) + " &deg;C</p>";
   // AUFGABE (Stelle 3 von 3): je eine Zeile fuer Luftfeuchte und Luftdruck ergaenzen
   seite += "</body></html>";
   server.send(200, "text/html", seite);

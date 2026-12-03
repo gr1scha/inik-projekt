@@ -43,12 +43,15 @@
 #include <Adafruit_BMP280.h>
 #include <WiFi.h>
 #include <WebServer.h>
+#include <Adafruit_NeoPixel.h>
 #include "zugangsdaten.h"
 
 U8G2_SSD1306_64X48_ER_F_HW_I2C display(U8G2_R0, U8X8_PIN_NONE);
 Adafruit_AHTX0  aht;
 Adafruit_BMP280 bmp;
 WebServer server(80);        // 80 ist der uebliche Port fuer Webseiten
+const int PIN_LED  = 7;  // RGB-LED
+Adafruit_NeoPixel led(1, PIN_LED, NEO_GRB + NEO_KHZ800);
 
 float temperatur = 0;        // Grad Celsius
 float feuchte    = 0;        // Prozent relative Luftfeuchte - noch nicht gemessen
@@ -64,6 +67,14 @@ void messen() {
   aht.getEvent(&f, &t);
   feuchte = f.relative_humidity;
   druck = bmp.readPressure() * 0.01;
+
+  if (feuchte < 30 || feuchte > 60) {
+    led.setPixelColor(0, led.Color(255, 0, 0));
+  } else {
+    led.clear();
+  }
+
+  led.show();
 
   // AUFGABE (Stelle 1 von 3): Luftfeuchte und Luftdruck messen
   // Die Luftfeuchte kommt vom AHT20 und wird anders abgeholt als die
@@ -115,8 +126,8 @@ void sendeSeite() {
   seite += "<title>IniK-Box</title></head><body>";
   seite += "<h1>Meine IniK-Box</h1>";
   seite += "<p>Temperatur: " + String(temperatur, 1) + " &deg;C</p>";
-  seite += "<p>Luftfeuchtigkeit: " + String(feuchte, 1) + " &deg;C</p>";
-  seite += "<p>Luftdruck: " + String(druck, 1) + " &deg;C</p>";
+  seite += "<p>Luftfeuchtigkeit: " + String(feuchte, 1) + "% rF</p>";
+  seite += "<p>Luftdruck: " + String(druck, 1) + " hPa</p>";
   // AUFGABE (Stelle 3 von 3): je eine Zeile fuer Luftfeuchte und Luftdruck ergaenzen
   seite += "</body></html>";
   server.send(200, "text/html", seite);

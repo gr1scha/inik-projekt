@@ -54,8 +54,8 @@ const int PIN_LED  = 7;  // RGB-LED
 Adafruit_NeoPixel led(1, PIN_LED, NEO_GRB + NEO_KHZ800);
 
 float temperatur = 0;        // Grad Celsius
-float feuchte    = 0;        // Prozent relative Luftfeuchte - noch nicht gemessen
-float druck      = 0;        // Hektopascal                  - noch nicht gemessen
+float feuchte    = 0;        // Prozent relative Luftfeuchte
+float druck      = 0;        // Hektopascal
 
 unsigned long letzteMessung = 0;
 const unsigned long MESS_ABSTAND = 2000;   // alle 2 Sekunden messen
@@ -76,35 +76,33 @@ void messen() {
 
   led.show();
 
-  // AUFGABE (Stelle 1 von 3): Luftfeuchte und Luftdruck messen
-  // Die Luftfeuchte kommt vom AHT20 und wird anders abgeholt als die
-  // Temperatur vom BMP280:
-  //   sensors_event_t f, t;
-  //   aht.getEvent(&f, &t);
-  //   danach steht der Wert in f.relative_humidity
-  // Den Luftdruck liefert bmp.readPressure() in Pascal.
-  // Rechne ihn in Hektopascal um.
-
   
 }
 
 // ---------- Ausgabe 1: Display ----------
-void zeigeAufDisplay() {
+void zeigeAufDisplay0() {
   display.clearBuffer();
   display.setFont(u8g2_font_6x10_tf);
   display.setCursor(0, 10);
   display.print(temperatur, 1);
   display.print("°C");
-  display.setCursor(0, 21);
+
+  display.setFont(u8g2_font_4x6_tf);   // kleine Schrift, damit die Adresse passt
+  display.setCursor(0, 46);
+  if (WiFi.status() == WL_CONNECTED) {
+    display.print(WiFi.localIP());
+  } else {
+    display.print("kein WLAN");
+  }
+  display.sendBuffer();  
+}
+
+void zeigeAufDisplay1() {
+  display.clearBuffer();
+  display.setFont(u8g2_font_6x10_tf);
+  display.setCursor(0, 10);
   display.print(feuchte, 1);
   display.print("% rF");
-  display.setCursor(0, 32);
-  display.print(druck, 1);
-  display.print(" hPa");
-
-
-  // AUFGABE (Stelle 2 von 3): Luftfeuchte in Zeile 2 (y = 21) und Luftdruck in Zeile 3
-  // (y = 32) anzeigen - nach demselben Muster wie die Temperatur.
 
   display.setFont(u8g2_font_4x6_tf);   // kleine Schrift, damit die Adresse passt
   display.setCursor(0, 46);
@@ -114,6 +112,25 @@ void zeigeAufDisplay() {
     display.print("kein WLAN");
   }
   display.sendBuffer();
+
+}
+
+void zeigeAufDisplay2() {
+  display.clearBuffer();
+  display.setFont(u8g2_font_6x10_tf);
+  display.setCursor(0, 10);
+  display.print(druck, 1);
+  display.print(" hPa");
+
+  display.setFont(u8g2_font_4x6_tf);   // kleine Schrift, damit die Adresse passt
+  display.setCursor(0, 46);
+  if (WiFi.status() == WL_CONNECTED) {
+    display.print(WiFi.localIP());
+  } else {
+    display.print("kein WLAN");
+  }
+  display.sendBuffer();
+
 }
 
 // ---------- Ausgabe 2: Webseite ----------
@@ -129,13 +146,23 @@ void sendeSeite() {
   seite += "<p>Luftfeuchtigkeit: " + String(feuchte, 1) + "% rF</p>";
   seite += "<p>Luftdruck: " + String(druck, 1) + " hPa</p>";
   // AUFGABE (Stelle 3 von 3): je eine Zeile fuer Luftfeuchte und Luftdruck ergaenzen
+  seite += "<p><a href='/weiter'>Weiter</a></p>";
+  seite += "<p><a href='/start'>Zurueck zum Start</a></p>";
   seite += "</body></html>";
   server.send(200, "text/html", seite);
 }
 
+const int TASTER_SCHWARZ = 5;   // weiter
+const int TASTER_ROT     = 4;   // zurueck
+
+int menuIndex   = 0;
+int letzterIndex = -1;
+
 void setup() {
   Serial.begin(115200);
   Wire.begin(8, 10);
+  pinMode(TASTER_SCHWARZ, INPUT_PULLUP);
+  pinMode(TASTER_ROT, INPUT_PULLUP);
 
   display.begin();
   display.clearBuffer();
@@ -147,6 +174,7 @@ void setup() {
   if (!aht.begin())     Serial.println("AHT20 meldet sich nicht (0x38)");
   if (!bmp.begin(0x77)) Serial.println("BMP280 meldet sich nicht (0x76)");
 
+  
   // ---------- ins WLAN ----------
   WiFi.mode(WIFI_STA);
   WiFi.begin(WLAN_NAME, WLAN_PASSWORT);
@@ -175,16 +203,56 @@ void setup() {
   server.on("/", sendeSeite);   // Adresse "/" -> Funktion sendeSeite
   server.begin();
 
+  server.on("/weiter", weiter);
+
+  server.on("/start", zurueckZuStart);
+
   messen();
-  zeigeAufDisplay();
+  zeigeAufDisplay0();
 }
 
 void loop() {
   server.handleClient();        // Hat ein Browser angefragt? Dann antworten.
 
+  if (digitalRead(TASTER_SCHWARZ) == LOW) {
+    menuIndex = (menuIndex + 1) % 3;
+    delay(200);
+  }
+  if (digitalRead(TASTER_ROT) == LOW) {
+    menuIndex = 0;
+    delay(200);
+  }
+  if (menuIndex != letzterIndex) {
+    zeigeWert(menuIndex);
+    letzterIndex = menuIndex;
+  }
+
   if (millis() - letzteMessung >= MESS_ABSTAND) {
     letzteMessung = millis();
     messen();
-    zeigeAufDisplay();
+    zeigeWert(menuIndex);
   }
+}
+
+void zeigeWert(int i) {
+    Serial.println(i);
+    if(i == 0) {
+      zeigeAufDisplay0();
+    } else if(i == 1) {
+      zeigeAufDisplay1();
+    } else if(i == 2) {
+      zeigeAufDisplay2();
+    }
+}
+
+void weiter() {
+  menuIndex = (menuIndex + 1) % 3;
+  server.sendHeader("Location", "/");
+  server.send(303);
+}
+
+void zurueckZuStart() {
+  menuIndex = 0;
+  server.sendHeader("Location", "/");
+  server.send(303);
 }

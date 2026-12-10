@@ -145,7 +145,6 @@ void sendeSeite() {
   seite += "<p>Temperatur: " + String(temperatur, 1) + " &deg;C</p>";
   seite += "<p>Luftfeuchtigkeit: " + String(feuchte, 1) + "% rF</p>";
   seite += "<p>Luftdruck: " + String(druck, 1) + " hPa</p>";
-  // AUFGABE (Stelle 3 von 3): je eine Zeile fuer Luftfeuchte und Luftdruck ergaenzen
   seite += "<p><a href='/weiter'>Weiter</a></p>";
   seite += "<p><a href='/start'>Zurueck zum Start</a></p>";
   seite += "</body></html>";

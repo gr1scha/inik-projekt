@@ -56,11 +56,12 @@ Adafruit_NeoPixel led(1, PIN_LED, NEO_GRB + NEO_KHZ800);
 float temperatur = 0;        // Grad Celsius
 float feuchte    = 0;        // Prozent relative Luftfeuchte
 float druck      = 0;        // Hektopascal
+String nachricht="";
 
 unsigned long letzteMessung = 0;
 const unsigned long MESS_ABSTAND = 2000;   // alle 2 Sekunden messen
 
-// ---------- Eingabe ----------
+//Messwerte der Sensoren - Eingabe 
 void messen() {
   temperatur = bmp.readTemperature();
   sensors_event_t f, t;
@@ -78,63 +79,72 @@ void messen() {
 
   
 }
+//IP-Adresse unten auf dem Display in Methode ausgelagert, die jede Displayseite aufruft
+void zeigeIPAdresse() {
+  display.setFont(u8g2_font_4x6_tf);
+  display.setCursor(0, 46);
+  display.print(WiFi.softAPIP());
+}
 
-// ---------- Ausgabe 1: Display ----------
+
+
 void zeigeAufDisplay0() {
   display.clearBuffer();
   display.setFont(u8g2_font_6x10_tf);
   display.setCursor(0, 10);
+
   display.print(temperatur, 1);
   display.print("°C");
 
-  display.setFont(u8g2_font_4x6_tf);   // kleine Schrift, damit die Adresse passt
-  display.setCursor(0, 46);
-  if (WiFi.status() == WL_CONNECTED) {
-    display.print(WiFi.localIP());
-  } else {
-    display.print("kein WLAN");
-  }
-  display.sendBuffer();  
+  zeigeIPAdresse();
+
+  display.sendBuffer();
 }
+
 
 void zeigeAufDisplay1() {
   display.clearBuffer();
   display.setFont(u8g2_font_6x10_tf);
   display.setCursor(0, 10);
+
   display.print(feuchte, 1);
   display.print("% rF");
 
-  display.setFont(u8g2_font_4x6_tf);   // kleine Schrift, damit die Adresse passt
-  display.setCursor(0, 46);
-  if (WiFi.status() == WL_CONNECTED) {
-    display.print(WiFi.localIP());
-  } else {
-    display.print("kein WLAN");
-  }
-  display.sendBuffer();
+  zeigeIPAdresse();
 
+  display.sendBuffer();
 }
+
 
 void zeigeAufDisplay2() {
   display.clearBuffer();
   display.setFont(u8g2_font_6x10_tf);
   display.setCursor(0, 10);
+
   display.print(druck, 1);
   display.print(" hPa");
 
-  display.setFont(u8g2_font_4x6_tf);   // kleine Schrift, damit die Adresse passt
-  display.setCursor(0, 46);
-  if (WiFi.status() == WL_CONNECTED) {
-    display.print(WiFi.localIP());
-  } else {
-    display.print("kein WLAN");
-  }
-  display.sendBuffer();
+  zeigeIPAdresse();
 
+  display.sendBuffer();
 }
 
-// ---------- Ausgabe 2: Webseite ----------
-// Wird jedes Mal aufgerufen, wenn ein Browser die Adresse der Box oeffnet.
+
+void nachrichtenSeite() {
+  display.clearBuffer();
+  display.setFont(u8g2_font_6x10_tf);
+  display.setCursor(0, 10);
+
+  display.print(nachricht);
+
+  zeigeIPAdresse();
+
+  display.sendBuffer();
+}
+
+
+
+//Website
 void sendeSeite() {
   String seite = "<!DOCTYPE html><html><head>";
   seite += "<meta charset='utf-8'>";
@@ -145,14 +155,30 @@ void sendeSeite() {
   seite += "<p>Temperatur: " + String(temperatur, 1) + " &deg;C</p>";
   seite += "<p>Luftfeuchtigkeit: " + String(feuchte, 1) + "% rF</p>";
   seite += "<p>Luftdruck: " + String(druck, 1) + " hPa</p>";
+  seite += "<h2>Nachricht</h2>";
+  seite += "<p>"+ String(nachricht) +"</p>";
   seite += "<p><a href='/weiter'>Weiter</a></p>";
   seite += "<p><a href='/start'>Zurueck zum Start</a></p>";
+  seite += "<p><a href='/ueber'>Über diese Box</a></p>";
+  seite += "<form action='/nachricht' method='post'><input name='text' maxlength='40'><button>Senden</button></form>";
   seite += "</body></html>";
   server.send(200, "text/html", seite);
 }
 
+//Über-Seite
+void sendeUeber() {
+  String seite2 = "<!DOCTYPE html><html><head>";
+  seite2 += "<meta charset='utf-8'>";
+  seite2 += "<meta name='viewport' content='width=device-width'>";
+  seite2 += R"(<h1>Über diese Box</h1><p><h2>Mein Steckbrief</h2> …</p>)";
+  seite2 += "<p><a href='/start'>Zurueck zum Start</a></p>";
+  seite2 += "</body></html>";
+  server.send(200, "text/html", seite2);
+}
+
 const int TASTER_SCHWARZ = 5;   // weiter
 const int TASTER_ROT     = 4;   // zurueck
+
 
 int menuIndex   = 0;
 int letzterIndex = -1;
@@ -163,6 +189,7 @@ void setup() {
   pinMode(TASTER_SCHWARZ, INPUT_PULLUP);
   pinMode(TASTER_ROT, INPUT_PULLUP);
 
+  display.enableUTF8Print();
   display.begin();
   display.clearBuffer();
   display.setFont(u8g2_font_6x10_tf);
@@ -173,38 +200,17 @@ void setup() {
   if (!aht.begin())     Serial.println("AHT20 meldet sich nicht (0x38)");
   if (!bmp.begin(0x77)) Serial.println("BMP280 meldet sich nicht (0x76)");
 
-  
-  // ---------- ins WLAN ----------
-  WiFi.mode(WIFI_STA);
-  WiFi.begin(WLAN_NAME, WLAN_PASSWORT);
-  // Verbindet sich deine Box nicht, entferne die beiden // vor der
-  // naechsten Zeile. Sie senkt die Sendeleistung; bei manchen C3-Mini-
-  // Platinen klappt die Verbindung erst dann.
-  // WiFi.setTxPower(WIFI_POWER_8_5dBm);
-
-  Serial.print("Verbinde mit ");
-  Serial.println(WLAN_NAME);
-  unsigned long start = millis();
-  while (WiFi.status() != WL_CONNECTED && millis() - start < 20000) {
-    delay(500);
-    Serial.print(".");
-  }
-  Serial.println();
-
-  if (WiFi.status() == WL_CONNECTED) {
-    Serial.print("Adresse: http://");
-    Serial.println(WiFi.localIP());
-  } else {
-    Serial.println("Keine Verbindung - WLAN-Name und Passwort in zugangsdaten.h pruefen");
-  }
+  //eigenes Box-Wlan 
+  WiFi.mode(WIFI_AP);
+  WiFi.softAP(AP_NAME, AP_PASSWORT);
 
   // ---------- Webserver starten ----------
   server.on("/", sendeSeite);   // Adresse "/" -> Funktion sendeSeite
-  server.begin();
-
   server.on("/weiter", weiter);
-
   server.on("/start", zurueckZuStart);
+  server.on("/nachricht", HTTP_POST, nimmNachricht);
+  server.on("/ueber", sendeUeber);
+  server.begin();
 
   messen();
   zeigeAufDisplay0();
@@ -214,7 +220,7 @@ void loop() {
   server.handleClient();        // Hat ein Browser angefragt? Dann antworten.
 
   if (digitalRead(TASTER_SCHWARZ) == LOW) {
-    menuIndex = (menuIndex + 1) % 3;
+    menuIndex = (menuIndex + 1) % 4;
     delay(200);
   }
   if (digitalRead(TASTER_ROT) == LOW) {
@@ -241,17 +247,29 @@ void zeigeWert(int i) {
       zeigeAufDisplay1();
     } else if(i == 2) {
       zeigeAufDisplay2();
+    } else if(i == 3) {
+      nachrichtenSeite();
     }
 }
 
 void weiter() {
-  menuIndex = (menuIndex + 1) % 3;
+  menuIndex = (menuIndex + 1) % 4;
   server.sendHeader("Location", "/");
   server.send(303);
 }
 
 void zurueckZuStart() {
   menuIndex = 0;
+  server.sendHeader("Location", "/");
+  server.send(303);
+}
+
+//Verarbeitung der Websitenachrichten
+void nimmNachricht() {
+  nachricht = server.arg("text");
+  menuIndex = 3;
+  zeigeWert(menuIndex);
+
   server.sendHeader("Location", "/");
   server.send(303);
 }

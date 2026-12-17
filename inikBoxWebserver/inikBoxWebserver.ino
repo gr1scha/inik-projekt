@@ -170,7 +170,14 @@ void sendeUeber() {
   String seite2 = "<!DOCTYPE html><html><head>";
   seite2 += "<meta charset='utf-8'>";
   seite2 += "<meta name='viewport' content='width=device-width'>";
-  seite2 += R"(<h1>Über diese Box</h1><p><h2>Mein Steckbrief</h2> …</p>)";
+  seite2 += R"(<h1>Über diese Box</h1><p>In meinem Arbeitszimmer ist die Luft häufig schlecht. Außerdem vergesse ich häufig, die Heizung auszuschalten, was meinen Vater ärgert. Die IniK-Box hilft mir mit dem Messung der Temperatur, Luftfeuchtigkeit und dem CO2-Gehalt und der Weiterleitung der Daten an ein Dashboard und einem akustischen Signal bei Abweichung sowie mit seinem Display dabei, dass ich mich in meinem Zimmer besser konzentrieren kann und mein Vater überprüfen kann, ob ich erneut vergessen habe, die Heizung herunterzuregulieren. Die handelsübliche Wetterstation hat kein Dashboard, welches von überall aufgerufen werden kann, und auch kein Buzzer, sodass meine Box hier zwei entscheidende Vorteile besitzt</p>)";
+  seite2 += "<h2>Ziele</h2>";
+  seite2 += "<ul>
+    <li>Luftfeuchte und Temperatur anzeigen</li>
+    <li>Akustische Warnung schicken</li>
+    <li>Dashboard mit Temperatruverlauf</li>
+    <li>Co2-Gehalt messen</li>
+</ul>"
   seite2 += "<p><a href='/start'>Zurueck zum Start</a></p>";
   seite2 += "</body></html>";
   server.send(200, "text/html", seite2);
